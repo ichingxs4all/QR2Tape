@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spectrum Tape Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;1,800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#151516;--case:#1f1f21;--key:#2b2b2e;--rule:#3a3a3e;--ink:#f2f1ec;--mute:#b4b3ad;--red:#e8352c;--yel:#f6c700;--grn:#2fb34a;--cya:#18b6d8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:var(--case);position:relative;overflow:hidden;border-bottom:1px solid #000}
+header .wrap{padding-block:18px;position:relative;z-index:1}
+h1{font:italic 800 clamp(28px,4vw,40px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;margin:0}
+header p{margin:4px 0 0;color:var(--mute);padding-right:90px}
+.rain{position:absolute;right:-40px;top:0;bottom:0;width:180px;display:flex;transform:skewX(-35deg);transform-origin:bottom right}
+.rain i{flex:1}.rain i:nth-child(1){background:var(--red)}.rain i:nth-child(2){background:var(--yel)}.rain i:nth-child(3){background:var(--grn)}.rain i:nth-child(4){background:var(--cya)}
+@media(max-width:600px){.rain{width:100px;right:-50px}}
+main{padding-block:20px 40px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#111;border-radius:12px;padding:4px;gap:4px;margin-bottom:16px}
+.tabs button{min-height:46px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--key);color:var(--ink)}
+.tv{background:#0b0b0c;border-radius:16px;padding:clamp(8px,1.6vw,14px);box-shadow:inset 0 0 0 1px #2c2c30}
+.tv canvas{display:block;width:100%;aspect-ratio:384/272;image-rendering:pixelated;border-radius:6px;background:#000}
+.msg{font-size:clamp(18px,2.4vw,22px);font-weight:600;margin:18px 0 4px;min-height:1.5em}
+.msg.good{color:#8fe3a2}.msg.bad{color:#ff8a80}
+.sub{color:var(--mute);margin:0;min-height:1.5em;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.big{min-height:52px;padding:0 26px;border:0;border-radius:12px;background:var(--cya);color:#071318;font-weight:800;font-size:18px;cursor:pointer}
+.big.stop{background:var(--red);color:#fff}
+.big:disabled{opacity:.45;cursor:default}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--rule);background:var(--key);font-weight:600;cursor:pointer}
+.meter{flex:1 1 140px;height:10px;background:var(--key);border-radius:5px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--grn),var(--yel),var(--red))}
+.meter.p b{background:linear-gradient(90deg,var(--red),var(--yel),var(--grn),var(--cya))}
+.panel{background:var(--case);border-radius:14px;padding:16px;margin-top:20px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+.panel.one{grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){.panel{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:600;margin-bottom:6px}
+select,textarea{width:100%;min-height:44px;background:#111;border:1px solid var(--rule);border-radius:10px;padding:0 10px;font-size:16px}
+textarea{padding:10px 12px;min-height:76px;resize:vertical;overflow-wrap:anywhere}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:600;margin:0}
+.chk input{width:20px;height:20px;accent-color:var(--cya)}
+input[type=range]{width:100%;accent-color:var(--cya)}
+input[type=number]{width:100%;min-height:44px;background:#111;border:1px solid var(--rule);border-radius:10px;padding:0 10px;font-size:16px;font-variant-numeric:tabular-nums}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.note{font-size:14px;color:var(--mute);margin:14px 0 0}
+.link{background:none;border:0;padding:6px 0;color:var(--cya);text-decoration:underline;cursor:pointer;font-size:14px}
+.file{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+a{color:var(--cya)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="rain" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="wrap"><h1>Spectrum Tape Deck</h1><p>Save a link as a ZX Spectrum tape, or load one through the microphone and open it.</p></div></header>
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tSave" aria-selected="false" type="button">Save to tape</button>
+    <button role="tab" id="tLoad" aria-selected="true" type="button">Load from tape</button>
+  </div>
+  <div class="tv"><canvas id="scr" width="384" height="272" aria-label="Spectrum screen showing the tape"></canvas></div>
+  <p class="msg" id="msg"></p>
+  <p class="sub" id="sub"></p>
+
+  <section id="pLoad">
+    <div class="row">
+      <button class="big" id="go" type="button">Start listening</button>
+      <button class="btn" id="cancel" type="button" hidden>Don't open it</button>
+      <div class="meter" aria-hidden="true"><b id="lvl"></b></div>
+    </div>
+    <div class="panel">
+      <div><label for="dev">Input</label><select id="dev"><option value="">Default microphone</option></select></div>
+      <div><label class="chk"><input type="checkbox" id="mon" checked> Hear the input on the speakers</label>
+        <input type="range" id="vol" min="0" max="1" step="0.05" value="0.5" aria-label="Monitor volume"></div>
+    </div>
+  </section>
+
+  <section id="pSave" hidden>
+    <div class="row">
+      <button class="big" id="play" type="button">Play tape</button>
+      <div class="meter p" aria-hidden="true"><b id="prog"></b></div>
+      <span id="time" style="color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums">0:00</span>
+    </div>
+    <div class="panel one">
+      <div><label for="txt">Link</label><textarea id="txt" maxlength="1200" spellcheck="false">https://en.wikipedia.org/wiki/ZX_Spectrum</textarea>
+        <span class="file btn" style="margin-top:10px">Read from a QR image<input type="file" id="qr" accept="image/*" aria-label="Read the link from a QR code image"></span></div>
+    </div>
+    <div class="panel">
+      <div><label for="out">Output</label><select id="out"><option value="">Default output</option></select>
+        <button class="link" id="names" type="button">Show device names</button></div>
+      <div><div class="nums"><div><label for="reps">Repeat</label><input type="number" id="reps" min="1" max="50" value="10" inputmode="numeric"></div>
+        <div><label for="gap">Gap (s)</label><input type="number" id="gap" min="0" max="30" step="0.5" value="2" inputmode="decimal"></div></div>
+        <label class="chk"><input type="checkbox" id="quick"> Short leader tone</label>
+        <label for="ovol" style="margin-top:6px">Volume</label><input type="range" id="ovol" min="0" max="1" step="0.05" value="1"></div>
+    </div>
+    <p class="note">The tape is played the number of times set under Repeat, with silence between copies, so a failed load just catches the next copy without rewinding. The sample link is there to try it out: type your own or read it from a QR code. Pick your USB interface as the output to send the tape down a cable to another machine or loader.</p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+const Tape = (() => {
+  const SPC = 3500000, C64C = 985248;
+  const SP = { P: 2168, S1: 667, S2: 735, B0: 855, B1: 1710 };
+  const CS = 0x30 * 8, CM = 0x42 * 8, CL = 0x56 * 8;
+  const enc = new TextEncoder();
+  const xor = a => a.reduce((x, v) => x ^ v, 0);
+
+  // ---------- timeline of edges (kind: 0 silence, 1 leader, 2 data) ----------
+  function TL() { return { t: 0, times: [], lev: [], kind: [], level: -1, marks: [], pulses: [] }; }
+  function half(b, sec, kind) { b.level = b.level > 0 ? -1 : 1; b.times.push(b.t); b.lev.push(b.level); b.kind.push(kind); b.t += sec; }
+  function quiet(b, sec) { b.times.push(b.t); b.lev.push(0); b.kind.push(0); b.t += sec; b.level = -1; }
+  function close(b) { half(b, 0.0004, 0); }
+  function mark(b, label) { b.marks.push({ t: b.t, label }); }
+
+  // ---------- ZX Spectrum ROM SAVE format ----------
+  function specProgram(bytes) {
+    const body = [0xF5, 0x22];
+    for (const v of bytes) { body.push(v); if (v === 0x22) body.push(0x22); }
+    body.push(0x22, 0x0D);
+    return [0x00, 10, body.length & 255, body.length >> 8, ...body];
+  }
+  function specBlock(b, block, pilots, tap) {
+    for (let i = 0; i < pilots; i++) half(b, SP.P / SPC, 1);
+    half(b, SP.S1 / SPC, 1); half(b, SP.S2 / SPC, 1);
+    for (const v of block) for (let k = 7; k >= 0; k--) {
+      const d = ((v >> k) & 1 ? SP.B1 : SP.B0) / SPC;
+      half(b, d, 2); half(b, d, 2);
+    }
+    close(b);
+    tap.push(block.length & 255, block.length >> 8, ...block);
+  }
+  function encodeSpectrum(text, quick) {
+    const prog = specProgram(enc.encode(text));
+    const name = [...'qrcode'.padEnd(10)].map(c => c.charCodeAt(0));
+    const hdr = [0x00, 0x00, ...name, prog.length & 255, prog.length >> 8, 10, 0, prog.length & 255, prog.length >> 8];
+    hdr.push(xor(hdr));
+    const dat = [0xFF, ...prog]; dat.push(xor(dat));
+    const b = TL(), tap = [];
+    quiet(b, 0.3); mark(b, 'header');
+    specBlock(b, hdr, quick ? 1600 : 8063, tap);
+    mark(b, 'headerDone'); quiet(b, quick ? 0.4 : 1.0); mark(b, 'data');
+    specBlock(b, dat, quick ? 800 : 3223, tap);
+    mark(b, 'dataDone'); quiet(b, 0.5);
+    return { tl: b, tap: new Uint8Array(tap), ext: 'tap', bytes: prog.length, name: 'qrcode', listing: '10 PRINT "' + text.replace(/"/g, '""') + '"' };
+  }
+
+  // ---------- Commodore 64 Kernal tape format ----------
+  function toPet(s) {
+    s = s.replace(/[^\x00-\x7f]/g, c => encodeURIComponent(c));
+    return [...s].map(ch => { const c = ch.charCodeAt(0); return c >= 0x61 && c <= 0x7A ? c - 0x20 : c >= 0x41 && c <= 0x5A ? c + 0x80 : c; });
+  }
+  function fromPet(a) {
+    return a.map(c => c >= 0x41 && c <= 0x5A ? c + 0x20 : c >= 0xC1 && c <= 0xDA ? c - 0x80 : c >= 0x61 && c <= 0x7A ? c - 0x20 : c)
+      .map(c => String.fromCharCode(c)).join('');
+  }
+  function c64Pulse(b, cyc, kind, pulses) { const h = cyc / C64C / 2; half(b, h, kind); half(b, h, kind); pulses.push(cyc >> 3); }
+  function c64Byte(b, v, p) {
+    c64Pulse(b, CL, 2, p); c64Pulse(b, CM, 2, p);
+    let par = 1;
+    for (let i = 0; i < 9; i++) {
+      const bit = i < 8 ? (v >> i) & 1 : par;
+      if (i < 8) par ^= bit;
+      if (bit) { c64Pulse(b, CM, 2, p); c64Pulse(b, CS, 2, p); } else { c64Pulse(b, CS, 2, p); c64Pulse(b, CM, 2, p); }
+    }
+  }
+  function c64Block(b, data, leader, p) {
+    const ck = xor(data);
+    for (let i = 0; i < leader; i++) c64Pulse(b, CS, 1, p);
+    for (let copy = 0; copy < 2; copy++) {
+      for (let s = 9; s >= 1; s--) c64Byte(b, (copy ? 0 : 0x80) | s, p);
+      for (const v of data) c64Byte(b, v, p);
+      c64Byte(b, ck, p);
+      c64Pulse(b, CL, 2, p); c64Pulse(b, CS, 2, p);
+      for (let i = 0; i < (copy ? 0x4E : 0x4F); i++) c64Pulse(b, CS, 1, p);
+    }
+    close(b);
+  }
+  function encodeC64(text, quick) {
+    const pet = toPet(text), start = 0x0801;
+    const body = [0x99, 0xC7, 0x28, 0x31, 0x34, 0x29, 0x22, ...pet, 0x22, 0x00];
+    const next = start + 4 + body.length;
+    const prog = [next & 255, next >> 8, 10, 0, ...body, 0, 0];
+    const end = start + prog.length;
+    const hdr = [0x01, start & 255, start >> 8, end & 255, end >> 8, ...[...'QRCODE'.padEnd(16)].map(c => c.charCodeAt(0))];
+    while (hdr.length < 192) hdr.push(0x20);
+    const b = TL(), p = b.pulses;
+    quiet(b, 0.3); mark(b, 'header');
+    c64Block(b, hdr, quick ? 0x0C00 : 0x6A00, p);
+    mark(b, 'headerDone'); quiet(b, 0.35); p.push(0, ...le24(Math.round(0.35 * C64C))); mark(b, 'data');
+    c64Block(b, prog, quick ? 0x0600 : 0x1A00, p);
+    mark(b, 'dataDone'); quiet(b, 0.5);
+    const tap = new Uint8Array(20 + p.length);
+    tap.set([...'C64-TAPE-RAW'].map(c => c.charCodeAt(0)), 0); tap[12] = 1;
+    tap.set(le32(p.length), 16); tap.set(p, 20);
+    return { tl: b, tap, ext: 'tap', bytes: prog.length, name: 'QRCODE', listing: '10 PRINT CHR$(14)"' + fromPet(pet) + '"' };
+  }
+  const le24 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255];
+  const le32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+
+  // ---------- timeline -> samples / WAV ----------
+  function render(tl, sr, amp = 0.6) {
+    const end = tl.t, out = new Float32Array(Math.ceil(end * sr));
+    const { times, lev } = tl;
+    for (let i = 0; i < times.length; i++) {
+      const s0 = Math.round(times[i] * sr), s1 = Math.min(out.length, Math.round((i + 1 < times.length ? times[i + 1] : end) * sr));
+      out.fill(lev[i] * amp, s0, s1);
+    }
+    return out;
+  }
+  function wav(samples, sr) {
+    const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 32767, true);
+    return new Uint8Array(buf);
+  }
+
+  // ---------- samples -> edges (streaming Schmitt trigger, sub-sample zero crossing) ----------
+  function edgeStream(sr) {
+    const a = Math.exp(-2 * Math.PI * 120 / sr), dec = Math.exp(-1 / (sr * 0.008)), pdec = Math.exp(-1 / (sr * 1.5));
+    let y = 0, px = 0, env = 0, peak = 0, st = 0, n = 0, run = 0, lastT = -1, lastD = 0, hp = new Float32Array(sr * 4);
+    const t = [], dir = [], kind = [];
+    return {
+      t, dir, kind, get n() { return n; }, get level() { return peak; },
+      push(x) {
+        if (n + x.length > hp.length) { const nh = new Float32Array(Math.max(hp.length * 2, n + x.length)); nh.set(hp.subarray(0, n)); hp = nh; }
+        for (let i = 0; i < x.length; i++, n++) {
+          y = a * (y + x[i] - px); px = x[i]; hp[n] = y;
+          const m = Math.abs(y); env = Math.max(m, env * dec); peak = Math.max(m, peak * pdec);
+          if (n < 2) continue;
+          const th = Math.max(0.3 * env, 0.04 * peak, 2e-4);
+          const up = st <= 0 && y > th, dn = st >= 0 && y < -th;
+          if (!up && !dn) continue;
+          let j = n;
+          if (up) while (j > 1 && hp[j - 1] > 0) j--; else while (j > 1 && hp[j - 1] < 0) j--;
+          const f = hp[j] - hp[j - 1], tt = (f ? (j - 1) + (-hp[j - 1]) / f : j) / sr;
+          const d = lastT < 0 ? 1e9 : (tt - lastT) * 1e6;
+          run = Math.abs(d - lastD) < 0.15 * lastD ? run + 1 : 0;
+          t.push(tt); dir.push(up ? 1 : -1); kind.push(d > 2500 ? 0 : run > 48 ? 1 : 2);
+          lastT = tt; lastD = d; st = up ? 1 : -1;
+        }
+      }
+    };
+  }
+  function edges(x, sr) { const s = edgeStream(sr); s.push(x); return s; }
+
+  // ---------- Spectrum decoder ----------
+  function decodeSpectrum(E) {
+    const t = E.t, n = Math.max(0, t.length - 1), d = new Float64Array(n);
+    for (let i = 0; i < n; i++) d[i] = (t[i + 1] - t[i]) * 1e6;
+    const blocks = [], hist = [];
+    let i = 0;
+    while (i < n) {
+      if (d[i] < 380 || d[i] > 950) { i++; continue; }
+      let j = i, mean = d[i], sum = 0;
+      while (j < n && Math.abs(d[j] - mean) < 0.25 * mean) { sum += d[j]; j++; mean = sum / (j - i); }
+      if (j - i < 200 || j + 2 >= n) { i = Math.max(j, i + 1); continue; }
+      const sc = mean / (SP.P / SPC * 1e6);
+      if (!(d[j] < 0.6 * mean && d[j + 1] < 0.6 * mean)) { i = j; continue; }
+      let k = j + 2, cur = 0, nb = 0;
+      const bytes = [];
+      while (k + 1 < n) {
+        const s = (d[k] + d[k + 1]) / sc;
+        if (s < 330 || s > 1300) break;
+        hist.push(d[k] / sc, d[k + 1] / sc);
+        cur = (cur << 1) | (s > 733 ? 1 : 0);
+        if (++nb === 8) { bytes.push(cur); cur = 0; nb = 0; }
+        k += 2;
+      }
+      for (let q = i; q < j; q += 8) hist.push(d[q] / sc);
+      if (bytes.length >= 2) blocks.push({ bytes, ok: xor(bytes) === 0, t0: t[i], t1: t[k], speed: sc });
+      i = k;
+    }
+    let header = null, data = null;
+    for (const b of blocks) {
+      if (!b.ok) continue;
+      if (b.bytes[0] === 0 && b.bytes.length === 19) header = { b, type: b.bytes[1], name: String.fromCharCode(...b.bytes.slice(2, 12)).trim(), len: b.bytes[12] | b.bytes[13] << 8 };
+      else if (b.bytes[0] === 0xFF && !data) data = { b, bytes: b.bytes.slice(1, -1) };
+    }
+    return { machine: 'spectrum', blocks, header, data, hist, speed: blocks[0]?.speed };
+  }
+
+  // ---------- C64 decoder ----------
+  function decodeC64(E, pol) {
+    const t = E.t.filter((_, i) => E.dir[i] === pol), n = Math.max(0, t.length - 1);
+    const tok = new Uint8Array(n), hist = []; // 0 X, 1 S, 2 M, 3 L
+    let sc = 1, run = 0, rmean = 0, rsum = 0, speed = null;
+    for (let i = 0; i < n; i++) {
+      const c = (t[i + 1] - t[i]) * 1e6;
+      if (c > 220 && c < 620 && run && Math.abs(c - rmean) < 0.2 * rmean) { run++; rsum += c; rmean = rsum / run; }
+      else { run = 1; rsum = c; rmean = c; }
+      if (run >= 150) { sc = rmean / (CS / C64C * 1e6); speed = sc; }
+      const v = c / sc;
+      tok[i] = v < 280 ? 0 : v < 463 ? 1 : v < 617 ? 2 : v < 880 ? 3 : 0;
+      if (tok[i] && (i & 3) === 0 || tok[i] > 1) hist.push(v);
+    }
+    const raw = [];
+    let cur = null;
+    for (let k = 0; k < n - 1;) {
+      if (tok[k] === 3 && tok[k + 1] === 2) {
+        let v = 0, par = 0, ok = true, bitc = 0;
+        for (let q = 0; q < 9; q++) {
+          const a = tok[k + 2 + q * 2], b = tok[k + 3 + q * 2];
+          const bit = a === 1 && b === 2 ? 0 : a === 2 && b === 1 ? 1 : -1;
+          if (bit < 0) { ok = false; break; }
+          if (q < 8) { v |= bit << q; par ^= bit; } else bitc = bit;
+        }
+        if (ok) {
+          if (!cur) cur = { bytes: [], err: 0, t0: t[k] };
+          cur.bytes.push(v); if (bitc !== (1 ^ par)) cur.err++;
+          k += 20; continue;
+        }
+        if (cur) cur.err++;
+        k += 2; continue;
+      }
+      if (tok[k] === 3 && tok[k + 1] === 1 && cur) { cur.t1 = t[k + 2]; raw.push(cur); cur = null; k += 2; continue; }
+      if (tok[k] === 0 && cur) { cur.t1 = t[k]; cur.err++; raw.push(cur); cur = null; }
+      k++;
+    }
+    const blocks = raw.filter(b => b.bytes.length > 10).map(b => {
+      const cd = b.bytes.slice(0, 9), copy = cd[0] === 0x89 ? 1 : cd[0] === 0x09 ? 2 : 0;
+      const pay = b.bytes.slice(9, -1), ck = b.bytes[b.bytes.length - 1];
+      const cdok = cd.every((v, i) => v === ((copy === 1 ? 0x80 : 0) | (9 - i)));
+      return { bytes: pay, copy, ok: !b.err && cdok && xor(pay) === ck, t0: b.t0, t1: b.t1 };
+    });
+    let header = null, data = null;
+    for (const b of blocks) {
+      if (!b.ok) continue;
+      if (!header && b.bytes.length === 192 && [1, 3].includes(b.bytes[0])) {
+        const st = b.bytes[1] | b.bytes[2] << 8, en = b.bytes[3] | b.bytes[4] << 8;
+        header = { b, type: b.bytes[0], start: st, len: en - st, name: fromPet(b.bytes.slice(5, 21)).trim() };
+      } else if (header && !data && b.bytes.length === header.len) data = { b, bytes: b.bytes };
+    }
+    return { machine: 'c64', blocks, header, data, hist, speed };
+  }
+
+  // ---------- program bytes -> text ----------
+  const dec = new TextDecoder();
+  function extract(r) {
+    if (!r.data) return null;
+    const p = r.data.bytes;
+    if (r.machine === 'spectrum') {
+      const len = p[2] | p[3] << 8, body = p.slice(4, 4 + len);
+      if (body[0] === 0xF5 && body[1] === 0x22) {
+        let e = body.lastIndexOf(0x22); if (e < 2) e = body.length - 1;
+        const out = [];
+        for (let i = 2; i < e; i++) { out.push(body[i]); if (body[i] === 0x22 && body[i + 1] === 0x22) i++; }
+        return { text: dec.decode(new Uint8Array(out)), basic: true };
+      }
+    } else {
+      const body = p.slice(4, p.indexOf(0, 4));
+      let i = 0;
+      if (body[i] === 0x99) {
+        i++;
+        if (body[i] === 0xC7) { while (i < body.length && body[i] !== 0x29) i++; i++; }
+        if (body[i] === 0x22) {
+          let e = body.lastIndexOf(0x22); if (e <= i) e = body.length;
+          return { text: fromPet(body.slice(i + 1, e)), basic: true };
+        }
+      }
+    }
+    const printable = p.filter(c => c >= 32 && c < 127).length / p.length > 0.9;
+    return { text: printable ? String.fromCharCode(...p) : [...p].map(c => c.toString(16).padStart(2, '0')).join(' '), basic: false };
+  }
+
+  function decode(samples, sr) { return decodeEdges(edges(samples, sr)); }
+  function decodeEdges(E) {
+    const cands = [decodeSpectrum(E), decodeC64(E, 1), decodeC64(E, -1)];
+    const score = r => (r.data ? 1000 : 0) + (r.header ? 100 : 0) + r.blocks.filter(b => b.ok).length * 10 + r.blocks.length;
+    cands.sort((a, b) => score(b) - score(a));
+    const r = cands[0];
+    r.result = extract(r);
+    r.edges = E;
+    return r;
+  }
+
+  // ---------- tiny store-only ZIP ----------
+  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = a => { let c = ~0; for (const v of a) c = crcT[(c ^ v) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  function zip(files) {
+    const parts = [], cen = []; let off = 0;
+    for (const f of files) {
+      const nm = enc.encode(f.name), c = crc(f.data), sz = f.data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, c, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true);
+      parts.push(new Uint8Array(h.buffer), nm, f.data);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint32(16, c, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+      cen.push(new Uint8Array(ch.buffer), nm);
+      off += 30 + nm.length + sz;
+    }
+    const cl = cen.reduce((s, a) => s + a.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cl, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(e.buffer)]);
+  }
+
+  return { encode: (m, text, quick) => Object.assign(m === 'c64' ? encodeC64(text, quick) : encodeSpectrum(text, quick), { machine: m }), render, wav, decode, decodeEdges, edgeStream, zip, decodeSpectrumEdges: E => { const r = decodeSpectrum(E); r.result = extract(r); return r; }, toPet, fromPet };
+})();
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('scr'), cx = cv.getContext('2d'), W = 384, H = 272;
+const img = cx.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+const rgb = h => { const n = parseInt(h.slice(1), 16); return 0xff000000 | (n & 255) << 16 | (n & 0xff00) | n >> 16; };
+const C = { idle: rgb('#d7d7d7'), p: [rgb('#00d7d7'), rgb('#d70000')], d: [rgb('#d7d700'), rgb('#0000d7')] };
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+let mode = 'load', lines = ['LOAD ""'];
+let ctx = null, stream = null, src = null, proc = null, sink = null, mon = null, es = null, sr = 48000, timer = 0, found = null, openT = 0;
+let enc = null, audio = null, audioUrl = null, saved = false, lastCopy = -1, outName = 'default output';
+
+function say(m, s, cls) { $('msg').textContent = m; $('msg').className = 'msg ' + (cls || ''); if (s !== undefined) $('sub').textContent = s; }
+function wrap(arr) { const out = []; for (const l of arr) for (const part of String(l).split('\n')) { if (!part) out.push(''); for (let i = 0; i < part.length; i += 32) out.push(part.slice(i, i + 32)); } return out.slice(-23); }
+function stripes(T, L, K, t, gap) {
+  const f0 = Math.floor(t / 0.02) * 0.02;
+  let lo = 0, hi = T.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m] <= f0) lo = m; else hi = m - 1; }
+  let p = lo;
+  for (let y = 0; y < H; y++) for (let c = 0; c < 12; c++) {
+    const tt = f0 + (y * 64 + c * 5.33) * 1e-6;
+    while (p + 1 < T.length && T[p + 1] <= tt) p++;
+    const k = T.length ? K[p] : 0, col = !k || (gap && tt - T[p] > gap) ? C.idle : (k === 1 ? C.p : C.d)[L[p] > 0 ? 1 : 0];
+    px.fill(col, y * W + c * 32, y * W + c * 32 + 32);
+  }
+  cx.putImageData(img, 0, 0);
+}
+function draw() {
+  if (mode === 'load' && es && !found) { stripes(es.t, es.dir, es.kind, Math.max(0, es.n / sr - 0.08), 0.003); $('lvl').style.width = Math.min(100, Math.sqrt(es.level) * 140) + '%'; }
+  else if (mode === 'save' && audio && !audio.paused && enc) {
+    const t = audio.currentTime, cyc = enc.tl.t + gap(), k = Math.min(reps() - 1, Math.floor(t / cyc)), tc = t - k * cyc;
+    if (tc < enc.tl.t) stripes(enc.tl.times, enc.tl.lev, enc.tl.kind, tc, 0); else { cx.fillStyle = '#d7d7d7'; cx.fillRect(0, 0, W, H); }
+    $('prog').style.width = Math.min(100, t / total() * 100) + '%'; $('time').textContent = fmt(t) + ' / ' + fmt(total());
+    if (k !== lastCopy) { lastCopy = k; $('sub').textContent = 'Copy ' + (k + 1) + ' of ' + reps() + ' on ' + outName + (tc >= enc.tl.t ? ' (gap)' : '') + '.'; }
+  } else { cx.fillStyle = '#d7d7d7'; cx.fillRect(0, 0, W, H); }
+  cx.fillStyle = '#fff'; cx.fillRect(64, 40, 256, 192);
+  cx.fillStyle = '#000'; cx.font = '8px "Press Start 2P", monospace'; cx.textBaseline = 'top';
+  const ls = wrap(lines); ls.forEach((l, i) => cx.fillText(l, 64, 40 + i * 8));
+  if ((Date.now() >> 9) % 2 === 0) cx.fillRect(64, 40 + ls.length * 8, 8, 8);
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+if (document.fonts) document.fonts.load('8px "Press Start 2P"').catch(() => {});
+
+/* ---------- tabs ---------- */
+function show(m) {
+  if (m === mode) return;
+  if (m === 'save') { stopListen(); clearTimeout(openT); $('cancel').hidden = true; } else stopPlay();
+  mode = m;
+  $('tSave').setAttribute('aria-selected', m === 'save'); $('tLoad').setAttribute('aria-selected', m === 'load');
+  $('pSave').hidden = m !== 'save'; $('pLoad').hidden = m !== 'load';
+  if (m === 'save') { encode(); listOutputs(); } else { lines = ['LOAD ""']; found = null; say('Press Start listening and allow the microphone.', 'Then press play on the tape.'); }
+}
+$('tSave').addEventListener('click', () => show('save'));
+$('tLoad').addEventListener('click', () => show('load'));
+
+/* ---------- devices ---------- */
+async function fill(sel, kind, def) {
+  try {
+    const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === kind && d.deviceId && d.deviceId !== 'default');
+    const cur = sel.value;
+    sel.innerHTML = ''; const o0 = document.createElement('option'); o0.value = ''; o0.textContent = def; sel.append(o0);
+    ds.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || (kind === 'audioinput' ? 'Input ' : 'Output ') + (i + 1); sel.append(o); });
+    sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
+    return ds.some(d => d.label);
+  } catch (e) { return false; }
+}
+const canSink = 'setSinkId' in HTMLMediaElement.prototype;
+async function listOutputs() {
+  if (!canSink) { $('out').disabled = true; $('names').hidden = true; $('out').options[0].textContent = 'Default output (this browser can\'t choose)'; return; }
+  const named = await fill($('out'), 'audiooutput', 'Default output');
+  $('names').hidden = named;
+}
+$('names').addEventListener('click', async () => {
+  try {
+    if (navigator.mediaDevices.selectAudioOutput) {
+      const d = await navigator.mediaDevices.selectAudioOutput();
+      if (![...$('out').options].some(o => o.value === d.deviceId)) { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label; $('out').append(o); }
+      $('out').value = d.deviceId; $('names').hidden = true; return;
+    }
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop());
+    await listOutputs();
+  } catch (e) { say('Device names were not shared.', 'The default output still works.', 'bad'); }
+});
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { fill($('dev'), 'audioinput', 'Default microphone'); if (canSink) listOutputs(); });
+
+/* ---------- save ---------- */
+let encT = 0;
+const reps = () => Math.max(1, Math.min(50, Math.round(+$('reps').value || 1)));
+const gap = () => Math.max(0, Math.min(30, +$('gap').value || 0));
+const total = () => enc ? reps() * enc.tl.t + (reps() - 1) * gap() : 0;
+function encode() {
+  stopPlay();
+  const text = $('txt').value.trim();
+  enc = text ? Tape.encode('spectrum', text, $('quick').checked) : null;
+  saved = false;
+  lines = enc ? [enc.listing, '', 'SAVE "qrcode" LINE 10', 'Start tape, then press any key.'] : ['Type a link to save.'];
+  $('play').disabled = !enc; $('prog').style.width = '0'; $('time').textContent = enc ? '0:00 / ' + fmt(total()) : '0:00';
+  say(enc ? 'Ready to save.' : 'Type a link first.', enc ? 'Start recording on the other side, then press Play tape.' : '');
+}
+$('txt').addEventListener('input', () => { clearTimeout(encT); encT = setTimeout(encode, 200); });
+$('quick').addEventListener('change', encode);
+$('reps').addEventListener('change', encode);
+$('gap').addEventListener('change', encode);
+$('ovol').addEventListener('input', () => { if (audio) audio.volume = +$('ovol').value; });
+$('out').addEventListener('change', async () => { if (audio && canSink) try { await audio.setSinkId($('out').value); } catch (e) {} });
+
+async function play() {
+  if (audio && !audio.paused) { stopPlay(); say('Stopped.', 'Press Play tape to start again.'); return; }
+  if (!enc) return;
+  stopPlay();
+  const one = Tape.render(enc.tl, 44100, 0.9), n = reps(), g = Math.round(gap() * 44100);
+  const all = new Float32Array(one.length * n + g * (n - 1));
+  for (let i = 0; i < n; i++) all.set(one, i * (one.length + g));
+  const wav = Tape.wav(all, 44100);
+  audioUrl = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+  audio = new Audio(audioUrl); audio.volume = +$('ovol').value;
+  if (canSink && $('out').value) {
+    try { await audio.setSinkId($('out').value); }
+    catch (e) { say('That output could not be used.', 'Pick another output, or the default.', 'bad'); return; }
+  }
+  audio.onended = () => { saved = true; lines = [enc.listing, '', 'SAVE "qrcode" LINE 10', '', '0 OK, 0:1']; $('play').textContent = 'Play tape'; $('play').classList.remove('stop'); $('prog').style.width = '100%'; say('Saved.', 'All ' + reps() + ' copies have played.', 'good'); };
+  try { await audio.play(); } catch (e) { say('The browser would not play the tape.', 'Press Play tape again.', 'bad'); return; }
+  lines = [enc.listing, '', 'SAVE "qrcode" LINE 10'];
+  $('play').textContent = 'Stop'; $('play').classList.add('stop');
+  outName = $('out').selectedOptions[0]?.textContent || 'default output'; lastCopy = -1;
+  say('Saving…', 'Copy 1 of ' + reps() + ' on ' + outName + '.');
+}
+function stopPlay() {
+  if (audio) { audio.onended = null; audio.pause(); audio = null; }
+  if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
+  $('play').textContent = 'Play tape'; $('play').classList.remove('stop');
+}
+$('play').addEventListener('click', play);
+
+$('qr').addEventListener('change', async () => {
+  const f = $('qr').files[0]; $('qr').value = '';
+  if (!f) return;
+  if (typeof jsQR !== 'function') return say('The QR reader could not load.', 'Check the internet connection and reload the page.', 'bad');
+  try {
+    const url = URL.createObjectURL(f), im = new Image();
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = url; });
+    let r = null;
+    for (const max of [1000, 600, 1600, 350]) {
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
+      r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+      if (r && r.data) break;
+    }
+    URL.revokeObjectURL(url);
+    if (!r || !r.data) return say('No QR code found in that picture.', 'Try a sharper, straighter photo.', 'bad');
+    $('txt').value = r.data.slice(0, 1200); encode(); say('QR code read.', 'Press Play tape to save it.', 'good');
+  } catch (e) { say('That file could not be opened as a picture.', '', 'bad'); }
+});
+
+/* ---------- load ---------- */
+async function startListen() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return say('This browser can\'t use the microphone here.', 'Open this file in Chrome, Edge or Firefox.', 'bad');
+  stopListen();
+  const id = $('dev').value;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+  } catch (e) {
+    return say(e.name === 'NotAllowedError' ? 'Microphone access was refused.' : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'That input was not found.' : 'The microphone could not be opened.',
+      e.name === 'NotAllowedError' ? 'Allow it with the icon in the address bar, then press Start listening again.' : 'Check the cable and choose the input again.', 'bad');
+  }
+  await fill($('dev'), 'audioinput', 'Default microphone');
+  const cur = stream.getAudioTracks()[0]?.getSettings().deviceId;
+  if (!id && cur && [...$('dev').options].some(o => o.value === cur)) $('dev').value = cur;
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  sr = ctx.sampleRate;
+  src = ctx.createMediaStreamSource(stream);
+  proc = ctx.createScriptProcessor(4096, 1, 1);
+  sink = ctx.createGain(); sink.gain.value = 0;
+  mon = ctx.createGain(); setMonitor();
+  src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+  src.connect(mon); mon.connect(ctx.destination);
+  es = Tape.edgeStream(sr); found = null; lines = ['LOAD ""'];
+  proc.onaudioprocess = ev => { if (es) es.push(new Float32Array(ev.inputBuffer.getChannelData(0))); };
+  timer = setInterval(check, 500);
+  $('go').textContent = 'Stop listening'; $('go').classList.add('stop');
+  say('Press play on the tape.', 'Listening…');
+}
+function setMonitor() { if (mon) mon.gain.value = $('mon').checked ? +$('vol').value : 0; }
+function stopListen() {
+  clearInterval(timer); timer = 0;
+  if (proc) proc.onaudioprocess = null;
+  for (const n of [src, proc, sink, mon]) try { n && n.disconnect(); } catch (e) {}
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = src = proc = sink = mon = null; es = null;
+  $('go').textContent = 'Start listening'; $('go').classList.remove('stop'); $('lvl').style.width = '0';
+}
+function check() {
+  if (!es) return;
+  if (es.n > sr * 180 && !found) { es = Tape.edgeStream(sr); lines = ['LOAD ""']; }
+  const r = Tape.decodeSpectrumEdges({ t: es.t, dir: es.dir });
+  if (r.data && r.result) return loaded(r);
+  const tone = es.kind.length > 60 && es.kind[es.kind.length - 1] === 1 && es.n / sr - es.t[es.t.length - 1] < 0.05;
+  const bad = r.blocks.some(b => !b.ok && b.bytes.length > 2);
+  if (r.header) { lines = ['Program: ' + r.header.name]; say('Found "' + r.header.name + '". Loading…', 'Keep the tape playing.'); }
+  else if (tone) say('Hearing the leader tone…', 'Keep the tape playing.');
+  else if (bad) say('Tape loading error.', 'Rewind the tape and play it again. Try a little louder or quieter.', 'bad');
+  else if (es.level < 0.002) say('Press play on the tape.', 'Listening… nothing heard yet. Turn the tape up if it is playing.');
+  else say('Press play on the tape.', 'Listening…');
+}
+function loaded(r) {
+  found = r;
+  const text = r.result.text.trim();
+  lines = ['Program: ' + (r.header ? r.header.name : ''), text, '', '0 OK, 10:1'];
+  stopListen();
+  if (/^https?:\/\/\S+$/i.test(text)) {
+    let n = 3;
+    say('Loaded. Opening the link…', '', 'good');
+    $('sub').innerHTML = ''; const a = document.createElement('a'); a.href = text; a.textContent = text; $('sub').append(a);
+    $('cancel').hidden = false;
+    const tick = () => { if (n <= 0) { location.href = text; return; } $('msg').textContent = 'Loaded. Opening the link in ' + n + '…'; n--; openT = setTimeout(tick, 1000); };
+    tick();
+  } else say('Loaded, but it is not a web link.', text, 'good');
+}
+$('go').addEventListener('click', () => { clearTimeout(openT); $('cancel').hidden = true; if (stream) { stopListen(); say('Stopped.', 'Press Start listening to listen again.'); } else startListen(); });
+$('cancel').addEventListener('click', () => { clearTimeout(openT); $('cancel').hidden = true; $('msg').textContent = 'Loaded. Click the link to open it.'; });
+$('dev').addEventListener('change', () => { if (stream) startListen(); });
+$('mon').addEventListener('change', setMonitor);
+$('vol').addEventListener('input', () => { if (!$('mon').checked) $('mon').checked = true; setMonitor(); });
+
+say('Press Start listening and allow the microphone.', 'Then press play on the tape.');
+}
+</script>
+</body>
+</html>
